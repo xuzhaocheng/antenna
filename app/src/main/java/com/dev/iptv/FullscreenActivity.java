@@ -75,6 +75,8 @@ public class FullscreenActivity extends Activity implements SurfaceHolder.Callba
     private long tKeyAt;
     /** 上次应用过的自定义顺序,用于判断是否需要在回到前台时重排。 */
     private String lastOrder;
+    /** 回到前台的时刻:用于忽略"刚回来时旧实例的残留报错"。 */
+    private long resumedAt;
     private long firstFrameAt;
     private int lastBitrateKbps;
     private int videoH;
@@ -703,6 +705,18 @@ public class FullscreenActivity extends Activity implements SurfaceHolder.Callba
         }
 
         public void onError(String msg) {
+            // 换台承接期间出错的多半是"正在被替换的旧实例"(例如从后台回来时),
+            // 真正的新台错误由 handoverCb 负责,这里不要弹提示
+            if (preparing != null) {
+                Log.w(TAG, "ignore stale player error: " + msg);
+                return;
+            }
+            // 从桌面回到应用的头 1.5 秒内、还没出首帧时的报错,基本都是旧实例的残留
+            long since = android.os.SystemClock.elapsedRealtime() - resumedAt;
+            if (!started && since < 1500) {
+                Log.w(TAG, "ignore error " + since + "ms after resume: " + msg);
+                return;
+            }
             if ("catchup".equals(mode)) {
                 Toast.makeText(FullscreenActivity.this, "该频道这段时间不支持回看", Toast.LENGTH_LONG).show();
                 playLive();
@@ -1289,6 +1303,7 @@ public class FullscreenActivity extends Activity implements SurfaceHolder.Callba
     @Override
     protected void onResume() {
         super.onResume();
+        resumedAt = android.os.SystemClock.elapsedRealtime();
         // 从局域网页面改了顺序回来:重排列表,并把当前台的下标跟着挪过去
         String ord = Config.order(this);
         if (lastOrder == null) lastOrder = ord;

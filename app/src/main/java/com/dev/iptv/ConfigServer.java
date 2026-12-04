@@ -301,6 +301,17 @@ public class ConfigServer {
             "浙江少儿","杭州","西湖","宁波","温州","金华","绍兴","嘉兴","湖州","台州","丽水","衢州",
             "舟山","之江","青少体育","民生资讯"};
 
+    private static final String[] ZJ_PROV = {"钱江","浙江经视","教科影视","浙江新闻","民生休闲",
+            "浙江少儿","民生资讯","之江","青少体育"};
+
+    /** 浙江本地内部:0 省级台 / 1 杭州 / 2 其他地市 */
+    private static int zjSub(String name) {
+        // 先判杭州:像"杭州青少体育"同时含"青少体育",应归杭州而不是省台
+        if (name.contains("杭州") || name.contains("西湖")) return 1;
+        if (hasAny(name, ZJ_PROV)) return 0;
+        return 2;
+    }
+
     private static boolean hasAny(String name, String[] keys) {
         for (String k : keys) if (name.contains(k)) return true;
         return false;
@@ -363,6 +374,10 @@ public class ConfigServer {
                     if (na != nb) return na - nb;
                     int ta = cctvTail(a.name), tb = cctvTail(b.name);
                     if (ta != tb) return ta - tb;
+                }
+                if (ra == 2 || ra == 7) {           // 浙江本地:省台 → 杭州 → 其他地市
+                    int sa = zjSub(a.name), sb = zjSub(b.name);
+                    if (sa != sb) return sa - sb;
                 }
                 return col.compare(a.name, b.name);
             }
