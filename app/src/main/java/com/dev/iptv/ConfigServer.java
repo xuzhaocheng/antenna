@@ -153,6 +153,7 @@ public class ConfigServer {
         String btn = "padding:12px 28px;font-size:17px;border:0;border-radius:6px";
         String fld = "width:100%;padding:12px;font-size:15px;box-sizing:border-box;background:#171c22;"
                 + "color:#e6edf3;border:1px solid #2a323b;border-radius:6px";
+        String btn2 = "padding:12px 10px;font-size:15px;border-radius:6px;box-sizing:border-box";
         String mini = "background:#232a33;color:#c7d0d9;border:0;border-radius:6px;"
                 + "font-size:15px;line-height:1;padding:10px 11px;margin-left:5px";
 
@@ -204,16 +205,18 @@ public class ConfigServer {
          .append("<div id='list' style='margin-top:10px;max-height:58vh;overflow:auto;border:1px solid #2a323b;border-radius:8px;background:#12181f'></div>")
          .append("<p style='color:#5a6470;font-size:13px;margin:8px 0 0'>共 ").append(cur.size()).append(" 个频道</p>")
          .append("<textarea name='order' id='orderText' style='width:100%;height:120px;margin-top:10px;padding:10px;font-size:13px;box-sizing:border-box;background:#171c22;color:#e6edf3;border:1px solid #2a323b;border-radius:6px;font-family:monospace'></textarea>")
-         .append("<p style='margin-top:18px'><button style='").append(btn).append(";background:#02cab0;color:#04211d;font-weight:bold'>保存</button></p>")
+         .append("<div style='margin-top:22px'>")
+         .append("<button formaction='/save' style='").append(btn).append(";width:100%;background:#02cab0;color:#04211d;font-weight:bold;font-size:18px;padding:15px'>保存</button>")
+         .append("<div style='display:flex;gap:8px;margin-top:10px'>")
+         .append("<button formaction='/order-auto' style='").append(btn2).append(";border:1px solid #1d4a44;background:#12302c;color:#4fe3d0;flex:1'>央视/地方优先</button>")
+         .append("<button formaction='/order-reset' style='").append(btn2).append(";border:1px solid #2a323b;background:transparent;color:#c7d0d9;flex:1'>恢复默认顺序</button>")
+         .append("</div>")
+         .append("<div style='display:flex;margin-top:8px'>")
+         .append("<button formaction='/reset' onclick=\"return confirm('恢复默认源？')\" style='").append(btn2).append(";border:1px solid #2a323b;background:transparent;color:#8a96a3;flex:1'>恢复默认源</button>")
+         .append("</div>")
+         .append("</div>")
          .append("</form>")
-         .append("<form method='post' action='/order-auto' style='margin-top:10px'>")
-         .append("<button style='").append(btn).append(";background:#02cab0;color:#04211d'>央视/地方优先排序</button>")
-         .append("</form>")
-         .append("<form method='post' action='/order-reset' style='margin-top:10px'>")
-         .append("<button style='").append(btn).append(";background:#2a323b;color:#c7d0d9'>恢复默认顺序</button></form>")
-         .append("<form method='post' action='/reset' style='margin-top:10px' onsubmit=\"return confirm('恢复默认源？')\">")
-         .append("<button style='").append(btn).append(";background:#2a323b;color:#c7d0d9'>恢复默认源</button></form>")
-         .append("<p style='color:#5a6470;font-size:13px;margin-top:24px'>改完回到电视重新打开应用生效</p>")
+         .append("<p style='color:#5a6470;font-size:13px;margin-top:20px'>改完回到电视重新打开应用生效</p>")
 
          .append("<script>")
          .append("var ORIG=").append(origJs).append(";")
