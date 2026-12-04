@@ -271,7 +271,7 @@ public class FullscreenActivity extends Activity implements SurfaceHolder.Callba
 
         chList = new ListView(this);
         chList.setDivider(null);
-        chList.setSelector(focusSelector());
+        chList.setSelector(focusSelector(0x00000000));
         chList.setCacheColorHint(0);
         chList.setVerticalScrollBarEnabled(false);
         chPanel.addView(chList, new LinearLayout.LayoutParams(
@@ -310,7 +310,7 @@ public class FullscreenActivity extends Activity implements SurfaceHolder.Callba
 
         dayList = new ListView(this);
         dayList.setDivider(null);
-        dayList.setSelector(focusSelector());
+        dayList.setSelector(focusSelector(0x2202CAB0));
         dayList.setCacheColorHint(0);
         dayList.setVerticalScrollBarEnabled(false);
         epgBody.addView(dayList, new LinearLayout.LayoutParams(dp(230),
@@ -318,7 +318,7 @@ public class FullscreenActivity extends Activity implements SurfaceHolder.Callba
 
         epgList = new ListView(this);
         epgList.setDivider(null);
-        epgList.setSelector(focusSelector());
+        epgList.setSelector(focusSelector(0x00000000));
         epgList.setCacheColorHint(0);
         epgList.setVerticalScrollBarEnabled(false);
         epgList.setPadding(dp(28), 0, dp(10), 0);
@@ -894,12 +894,15 @@ public class FullscreenActivity extends Activity implements SurfaceHolder.Callba
         return Time.date(day);
     }
 
-    /** 选择器只在列表自身有焦点时显示,另一栏高亮自动消失。 */
-    private android.graphics.drawable.Drawable focusSelector() {
+    /**
+     * 焦点在时用亮色,失去焦点用暗色(faded=0 表示失焦不显示)。
+     * 日期栏需要失焦后仍能看到当前选的是哪天,节目栏则不需要。
+     */
+    private android.graphics.drawable.Drawable focusSelector(int faded) {
         android.graphics.drawable.StateListDrawable d = new android.graphics.drawable.StateListDrawable();
         d.addState(new int[]{android.R.attr.state_focused},
                 new android.graphics.drawable.ColorDrawable(0x5502CAB0));
-        d.addState(new int[]{}, new android.graphics.drawable.ColorDrawable(0x00000000));
+        d.addState(new int[]{}, new android.graphics.drawable.ColorDrawable(faded));
         return d;
     }
 
