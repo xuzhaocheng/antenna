@@ -1,5 +1,14 @@
 apply plugin: 'com.android.application'
 
+// 默认播放源不写进代码:放在 local.properties(已被 .gitignore 排除)
+def localCfg = new Properties()
+def localCfgFile = rootProject.file('local.properties')
+if (localCfgFile.exists()) {
+    localCfgFile.withInputStream { localCfg.load(it) }
+}
+def defPlaylist = localCfg.getProperty('defaultPlaylist', '')
+def defEpg = localCfg.getProperty('defaultEpg', '')
+
 android {
     compileSdkVersion 33
 
@@ -9,6 +18,9 @@ android {
         targetSdkVersion 28
         versionCode 1
         versionName "0.1"
+
+        buildConfigField "String", "DEF_PLAYLIST", "\"${defPlaylist}\""
+        buildConfigField "String", "DEF_EPG", "\"${defEpg}\""
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8

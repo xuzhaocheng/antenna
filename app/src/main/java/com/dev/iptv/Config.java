@@ -6,8 +6,9 @@ import android.content.SharedPreferences;
 /** 全局配置:源地址可改,默认用家庭网关那套。 */
 public final class Config {
 
-    public static final String DEF_PLAYLIST = "http://127.0.0.1:5140/playlist.m3u";
-    public static final String DEF_EPG = "http://127.0.0.1:5141/epg.xml";
+    // 默认源在构建时从 local.properties 注入(不入库);也可以只在局域网设置页里填
+    public static final String DEF_PLAYLIST = BuildConfig.DEF_PLAYLIST;
+    public static final String DEF_EPG = BuildConfig.DEF_EPG;
     public static final long EPG_REFRESH_MS = 6 * 3600 * 1000L;
 
     private static final String SP = "iptv_cfg";
