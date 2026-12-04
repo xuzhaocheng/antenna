@@ -8,7 +8,7 @@
 
     <application
         android:allowBackup="false"
-        android:label="直播"
+        android:label="电视"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
