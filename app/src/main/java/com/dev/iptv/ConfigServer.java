@@ -294,20 +294,36 @@ public class ConfigServer {
             "贵州","四川","广东","吉林","天津","云南","河北","黑龙江","海南","山东","东南","湖北","辽宁",
             "江西","青海","西藏","陕西","兵团","山西","宁夏","河南","广西","新疆","深圳","内蒙古","甘肃","之江"};
 
-    /** 0 中央高清 / 1 地方高清 / 2 其他高清 / 3 中央标清 / 4 地方标清 / 5 其他标清 */
+    private static final String[] ZJ_KEYS = {"钱江","浙江经视","教科影视","浙江新闻","民生休闲",
+            "浙江少儿","杭州","西湖","宁波","温州","金华","绍兴","嘉兴","湖州","台州","丽水","衢州",
+            "舟山","之江","青少体育","民生资讯"};
+
+    private static boolean hasAny(String name, String[] keys) {
+        for (String k : keys) if (name.contains(k)) return true;
+        return false;
+    }
+
+    /**
+     * 0 中央高清 / 1 浙江卫视高清 / 2 浙江本地高清 / 3 其他地方高清 / 4 其他高清
+     * 5 中央标清 / 6 浙江卫视标清 / 7 浙江本地标清 / 8 其他地方标清 / 9 其他标清
+     * 10 所有 4K(本机解不了,统一压到最后)
+     */
     private static int rankOf(String name) {
-        boolean hd = name.contains("高清") || name.contains("4K") || name.contains("4k");
+        if (name.contains("4K") || name.contains("4k")) return 10;
+        boolean hd = name.contains("高清");
         boolean central = name.startsWith("中央") || name.startsWith("CCTV")
                 || name.startsWith("CGTN") || name.startsWith("中国教育");
-        boolean local = false;
-        if (!central) {
-            for (String k : LOCAL_KEYS) {
-                if (name.contains(k)) { local = true; break; }
-            }
-        }
-        int base = hd ? 0 : 3;
-        if (central) return base;
-        return local ? base + 1 : base + 2;
+        boolean zjSat = name.contains("浙江卫视");
+        boolean zjLocal = !zjSat && hasAny(name, ZJ_KEYS);
+        boolean other = !central && !zjSat && !zjLocal && hasAny(name, LOCAL_KEYS);
+        int base = hd ? 0 : 5;
+        int sub;
+        if (central) sub = 0;
+        else if (zjSat) sub = 1;
+        else if (zjLocal) sub = 2;
+        else if (other) sub = 3;
+        else sub = 4;
+        return base + sub;
     }
 
     private static int cctvNo(String name) {
@@ -339,7 +355,7 @@ public class ConfigServer {
             public int compare(Channel a, Channel b) {
                 int ra = rankOf(a.name), rb = rankOf(b.name);
                 if (ra != rb) return ra - rb;
-                if (ra == 0 || ra == 3) {           // 中央台:先按"几套",再按新闻/纪录/科教…
+                if (ra == 0 || ra == 5) {           // 中央台(高清/标清):先按"几套",再按新闻/纪录/科教…
                     int na = cctvNo(a.name), nb = cctvNo(b.name);
                     if (na != nb) return na - nb;
                     int ta = cctvTail(a.name), tb = cctvTail(b.name);
