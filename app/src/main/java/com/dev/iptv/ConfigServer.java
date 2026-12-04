@@ -140,38 +140,101 @@ public class ConfigServer {
 
     private String page() {
         String btn = "padding:12px 28px;font-size:17px;border:0;border-radius:6px";
-        StringBuilder sb = new StringBuilder();
-        java.util.List<Channel> chs = ChannelRepo.get().ordered();
-        for (Channel ch : chs) sb.append(ch.name).append('\n');
-        String orderShow = sb.length() > 0 ? sb.toString() : Config.order(ctx);
-        return "<html><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
-             + "<title>电视直播设置</title></head>"
-             + "<body style='background:#0e1216;color:#e6edf3;font-family:sans-serif;padding:22px;max-width:720px;margin:0 auto'>"
-             + "<h2 style='margin:0 0 18px'>电视直播设置</h2>"
-             + "<form method='post' action='/save'>"
-             + "<p style='color:#8a96a3;margin:14px 0 6px'>播放列表（m3u）</p>"
-             + "<input name='playlist' style='width:100%;padding:12px;font-size:15px;box-sizing:border-box;background:#171c22;color:#e6edf3;border:1px solid #2a323b;border-radius:6px' value='" + esc(Config.playlist(ctx)) + "'>"
-             + "<p style='color:#8a96a3;margin:16px 0 6px'>节目单（xmltv）</p>"
-             + "<input name='epg' style='width:100%;padding:12px;font-size:15px;box-sizing:border-box;background:#171c22;color:#e6edf3;border:1px solid #2a323b;border-radius:6px' value='" + esc(Config.epg(ctx)) + "'>"
-             + "<p style='margin:18px 0 6px'><label><input type='checkbox' name='fs' value='1' "
-             + (Config.fullscreenSd(ctx) ? "checked" : "") + " style='width:18px;height:18px;vertical-align:-3px'> "
-             + "标清拉伸铺满（4:3 台放大裁切）</label></p>"
-             + "<p style='color:#8a96a3;margin:20px 0 6px'>节目顺序</p>"
-             + "<p style='color:#5a6470;font-size:13px;margin:0 0 8px'>一行一个频道名，顺序就是列表顺序；删掉某行不会隐藏该频道，它会排到后面</p>"
-             + "<textarea name='order' rows='16' style='width:100%;padding:10px;font-size:14px;line-height:1.6;box-sizing:border-box;background:#171c22;color:#e6edf3;border:1px solid #2a323b;border-radius:6px;font-family:monospace'>"
-             + esc(orderShow) + "</textarea>"
-             + "<p style='color:#5a6470;font-size:13px;margin:6px 0 0'>共 " + chs.size() + " 个频道</p>"
-             + "<p style='margin-top:22px'><button style='" + btn + ";background:#02cab0;color:#04211d;font-weight:bold'>保存</button></p>"
-             + "</form>"
-             + "<form method='post' action='/order-reset' style='margin-top:10px'>"
-             + "<button style='" + btn + ";background:#2a323b;color:#c7d0d9'>恢复默认顺序</button>"
-             + "</form>"
-             + "<form method='post' action='/reset' style='margin-top:10px'"
-             + " onsubmit=\"return confirm('恢复默认源？')\">"
-             + "<button style='" + btn + ";background:#2a323b;color:#c7d0d9'>恢复默认源</button>"
-             + "</form>"
-             + "<p style='color:#5a6470;font-size:13px;margin-top:24px'>改完回到电视重新打开应用生效</p>"
-             + "</body></html>";
+        String fld = "width:100%;padding:12px;font-size:15px;box-sizing:border-box;background:#171c22;"
+                + "color:#e6edf3;border:1px solid #2a323b;border-radius:6px";
+        String mini = "background:#232a33;color:#c7d0d9;border:0;border-radius:5px;"
+                + "font-size:14px;padding:6px 10px;margin-left:4px";
+
+        java.util.List<Channel> orig = ChannelRepo.get().all();
+        java.util.List<Channel> cur = ChannelRepo.get().ordered();
+        StringBuilder origJs = new StringBuilder("[");
+        StringBuilder curJs = new StringBuilder("[");
+        StringBuilder grpJs = new StringBuilder("{");
+        for (int i = 0; i < orig.size(); i++) {
+            Channel ch = orig.get(i);
+            if (i > 0) { origJs.append(','); grpJs.append(','); }
+            origJs.append('"').append(jsEsc(ch.name)).append('"');
+            grpJs.append('"').append(jsEsc(ch.name)).append("\":\"").append(jsEsc(ch.group)).append('"');
+        }
+        for (int i = 0; i < cur.size(); i++) {
+            if (i > 0) curJs.append(',');
+            curJs.append('"').append(jsEsc(cur.get(i).name)).append('"');
+        }
+        origJs.append(']');
+        curJs.append(']');
+        grpJs.append('}');
+
+        StringBuilder h = new StringBuilder();
+        h.append("<html><head><meta name='viewport' content='width=device-width,initial-scale=1'>")
+         .append("<title>电视直播设置</title></head>")
+         .append("<body style='background:#0e1216;color:#e6edf3;font-family:sans-serif;padding:22px;max-width:760px;margin:0 auto'>")
+         .append("<h2 style='margin:0 0 18px'>电视直播设置</h2>")
+         .append("<form method='post' action='/save' id='f'>")
+         .append("<p style='color:#8a96a3;margin:14px 0 6px'>播放列表（m3u）</p>")
+         .append("<input name='playlist' style='").append(fld).append("' value='").append(esc(Config.playlist(ctx))).append("'>")
+         .append("<p style='color:#8a96a3;margin:16px 0 6px'>节目单（xmltv）</p>")
+         .append("<input name='epg' style='").append(fld).append("' value='").append(esc(Config.epg(ctx))).append("'>")
+         .append("<p style='margin:16px 0 0'><label><input type='checkbox' name='fs' value='1' ")
+         .append(Config.fullscreenSd(ctx) ? "checked" : "")
+         .append(" style='width:18px;height:18px;vertical-align:-3px'> 标清拉伸铺满（4:3 放大裁切）</label></p>")
+
+         .append("<h3 style='margin:26px 0 6px;font-size:17px'>频道顺序</h3>")
+         .append("<p style='color:#5a6470;font-size:13px;margin:0 0 10px'>用 ↑ ↓ 调整顺序，★ 置顶；也可以直接用下面的排序方式</p>")
+         .append("<div style='display:flex;gap:8px;flex-wrap:wrap;align-items:center'>")
+         .append("<select id='preset' onchange=\"preset(this.value)\" style='padding:10px;font-size:15px;background:#171c22;color:#e6edf3;border:1px solid #2a323b;border-radius:6px'>")
+         .append("<option value='keep'>保持当前顺序</option>")
+         .append("<option value='playlist'>播放列表原顺序</option>")
+         .append("<option value='name'>按名称排序（拼音）</option>")
+         .append("<option value='group'>按分组排序</option>")
+         .append("<option value='hd'>高清优先</option>")
+         .append("</select>")
+         .append("<input id='q' placeholder='搜索频道' oninput='render()' style='flex:1;min-width:140px;padding:10px;font-size:15px;box-sizing:border-box;background:#171c22;color:#e6edf3;border:1px solid #2a323b;border-radius:6px'>")
+         .append("</div>")
+         .append("<div id='list' style='margin-top:10px;max-height:52vh;overflow:auto;border:1px solid #2a323b;border-radius:8px;background:#12181f'></div>")
+         .append("<p style='color:#5a6470;font-size:13px;margin:8px 0 0'>共 ").append(cur.size()).append(" 个频道</p>")
+         .append("<textarea name='order' id='orderText' style='width:100%;height:120px;margin-top:10px;padding:10px;font-size:13px;box-sizing:border-box;background:#171c22;color:#e6edf3;border:1px solid #2a323b;border-radius:6px;font-family:monospace'></textarea>")
+         .append("<p style='margin-top:18px'><button style='").append(btn).append(";background:#02cab0;color:#04211d;font-weight:bold'>保存</button></p>")
+         .append("</form>")
+         .append("<form method='post' action='/order-reset' style='margin-top:10px'>")
+         .append("<button style='").append(btn).append(";background:#2a323b;color:#c7d0d9'>恢复默认顺序</button></form>")
+         .append("<form method='post' action='/reset' style='margin-top:10px' onsubmit=\"return confirm('恢复默认源？')\">")
+         .append("<button style='").append(btn).append(";background:#2a323b;color:#c7d0d9'>恢复默认源</button></form>")
+         .append("<p style='color:#5a6470;font-size:13px;margin-top:24px'>改完回到电视重新打开应用生效</p>")
+
+         .append("<script>")
+         .append("var ORIG=").append(origJs).append(";")
+         .append("var CUR=").append(curJs).append(";")
+         .append("var GRP=").append(grpJs).append(";")
+         .append("var order=CUR.slice();")
+         .append("var listEl=document.getElementById('list');")
+         .append("var qEl=document.getElementById('q');")
+         .append("var ta=document.getElementById('orderText');")
+         .append("function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}")
+         .append("function cmpName(a,b){try{return a.localeCompare(b,'zh-Hans-CN');}catch(e){return a<b?-1:1;}}")
+         .append("function cmpGroup(a,b){var ga=GRP[a]||'',gb=GRP[b]||'';if(ga!==gb)return cmpName(ga,gb);return cmpName(a,b);}")
+         .append("function cmpHd(a,b){var ha=a.indexOf('高清')>=0?0:1,hb=b.indexOf('高清')>=0?0:1;return ha!==hb?ha-hb:cmpName(a,b);}")
+         .append("function render(){var q=qEl.value.trim(),h='';")
+         .append("for(var i=0;i<order.length;i++){var n=order[i];")
+         .append("if(q&&n.indexOf(q)<0)continue;")
+         .append("h+=\"<div style='display:flex;align-items:center;padding:8px 10px;border-bottom:1px solid #1b2129'>\";")
+         .append("h+=\"<span style='flex:1;font-size:15px'>\"+esc(n)+\"<span style='color:#5a6470;font-size:12px;margin-left:8px'>\"+esc(GRP[n]||'')+\"</span></span>\";")
+         .append("h+=\"<button type=button onclick='mv(\"+i+\",-1)' style='").append(mini).append("'>↑</button>\";")
+         .append("h+=\"<button type=button onclick='mv(\"+i+\",1)' style='").append(mini).append("'>↓</button>\";")
+         .append("h+=\"<button type=button onclick='top1(\"+i+\")' style='").append(mini).append("'>★</button>\";")
+         .append("h+=\"</div>\";}")
+         .append("listEl.innerHTML=h||\"<div style='padding:14px;color:#5a6470'>没有匹配的频道</div>\";}")
+         .append("function mv(i,d){var j=i+d;if(j<0||j>=order.length)return;var t=order[i];order[i]=order[j];order[j]=t;render();}")
+         .append("function top1(i){if(i<=0)return;var n=order.splice(i,1)[0];order.unshift(n);render();}")
+         .append("function preset(k){if(k==='playlist')order=ORIG.slice();")
+         .append("else if(k==='name')order=order.slice().sort(cmpName);")
+         .append("else if(k==='group')order=order.slice().sort(cmpGroup);")
+         .append("else if(k==='hd')order=order.slice().sort(cmpHd);render();}")
+         .append("ta.style.display='none';")
+         .append("document.getElementById('f').onsubmit=function(){ta.value=order.join('\\n');};")
+         .append("render();")
+         .append("</script>")
+         .append("</body></html>");
+        return h.toString();
     }
 
     private static String param(String form, String key) {
@@ -184,6 +247,12 @@ public class ConfigServer {
 
     private static String dec(String v) {
         try { return URLDecoder.decode(v, "UTF-8"); } catch (Exception e) { return v; }
+    }
+
+    /** JSON/JS 字符串里用:转义引号、反斜杠和尖括号。 */
+    private static String jsEsc(String v) {
+        return v.replace("\\", "\\\\").replace("\"", "\\\"")
+                .replace("<", "\\u003c").replace(">", "\\u003e");
     }
 
     private static String esc(String v) {
