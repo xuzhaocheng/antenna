@@ -379,8 +379,7 @@ public class FullscreenActivity extends Activity implements SurfaceHolder.Callba
         }
         if (index < 0 || index >= repo.ordered().size()) index = 0;
         repoReady = true;
-        playLive();
-        openChannelPanel();
+        playLive();   // 启动直接播上一个频道,不自动弹频道列表
     }
 
     // ---------- 播放 ----------

@@ -16,8 +16,8 @@ android {
         applicationId "com.dev.iptv"
         minSdkVersion 19
         targetSdkVersion 28
-        versionCode 2
-        versionName "1.0"
+        versionCode 3
+        versionName "1.0.1"
 
         buildConfigField "String", "DEF_PLAYLIST", "\"${defPlaylist}\""
         buildConfigField "String", "DEF_EPG", "\"${defEpg}\""
