@@ -62,14 +62,42 @@ public class ChannelRepo {
                     channels.clear();
                     channels.addAll(list);
                     ordered.clear();
-                    // 顺序完全跟随播放列表,不排序、不筛选
+                    // 顺序默认跟随播放列表;用户自定义过就按自定义排
                     ordered.addAll(list);
+                    applyCustomOrder(Config.order(ctx));
                 }
                 loading = false;
                 Log.i(TAG, "channels=" + channels.size());
                 main.post(onDone);
             }
         }, "playlist").start();
+    }
+
+    /**
+     * 按用户给的名称顺序重排。没列到的频道保持原有相对顺序排在后面,
+     * 列表里写了但实际不存在的名字会被忽略。
+     */
+    private void applyCustomOrder(String text) {
+        if (text == null || text.trim().length() == 0) return;
+        final java.util.Map<String, Integer> rank = new java.util.HashMap<String, Integer>();
+        int idx = 0;
+        for (String line : text.split("\n")) {
+            String n = line.trim();
+            if (n.length() == 0 || rank.containsKey(n)) continue;
+            rank.put(n, idx++);
+        }
+        if (rank.isEmpty()) return;
+        java.util.Collections.sort(ordered, new java.util.Comparator<Channel>() {
+            public int compare(Channel a, Channel b) {
+                Integer ra = rank.get(a.name);
+                Integer rb = rank.get(b.name);
+                if (ra == null && rb == null) return 0;     // 都没列出:保持原序(稳定排序)
+                if (ra == null) return 1;
+                if (rb == null) return -1;
+                return ra.compareTo(rb);
+            }
+        });
+        Log.i(TAG, "custom order applied: " + rank.size() + " names");
     }
 
     private static String read(File f) throws Exception {

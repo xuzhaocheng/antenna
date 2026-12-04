@@ -100,12 +100,23 @@ public class ConfigServer {
                 Config.setPlaylist(ctx, dec(param(form, "playlist")));
                 Config.setEpg(ctx, dec(param(form, "epg")));
                 Config.setFullscreenSd(ctx, param(form, "fs").length() > 0);
+                Config.setOrder(ctx, dec(param(form, "order")));
                 Log.i(TAG, "cfg saved: " + Config.playlist(ctx) + " | " + Config.epg(ctx));
                 respond(s, "<html><body style='background:#111;color:#eee;font-family:sans-serif;padding:24px'>"
                         + "<h2>已保存</h2>"
                         + "<p>播放源：" + esc(Config.playlist(ctx)) + "</p>"
                         + "<p>节目单：" + esc(Config.epg(ctx)) + "</p>"
                         + "<p>标清拉伸：" + (Config.fullscreenSd(ctx) ? "开" : "关") + "</p>"
+                        + "<p>节目顺序：" + (Config.order(ctx).trim().length() > 0 ? "自定义" : "跟随播放列表") + "</p>"
+                        + "<p style='color:#8a96a3'>回到电视重新打开应用即可生效</p>"
+                        + "<p><a style='color:#02cab0' href='/'>返回</a></p></body></html>");
+                return;
+            }
+            if ("POST".equals(method) && path.startsWith("/order-reset")) {
+                Config.setOrder(ctx, "");
+                Log.i(TAG, "cfg order reset");
+                respond(s, "<html><body style='background:#0e1216;color:#e6edf3;font-family:sans-serif;padding:24px'>"
+                        + "<h2>已恢复默认顺序</h2>"
                         + "<p style='color:#8a96a3'>回到电视重新打开应用即可生效</p>"
                         + "<p><a style='color:#02cab0' href='/'>返回</a></p></body></html>");
                 return;
@@ -129,6 +140,10 @@ public class ConfigServer {
 
     private String page() {
         String btn = "padding:12px 28px;font-size:17px;border:0;border-radius:6px";
+        StringBuilder sb = new StringBuilder();
+        java.util.List<Channel> chs = ChannelRepo.get().ordered();
+        for (Channel ch : chs) sb.append(ch.name).append('\n');
+        String orderShow = sb.length() > 0 ? sb.toString() : Config.order(ctx);
         return "<html><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
              + "<title>电视直播设置</title></head>"
              + "<body style='background:#0e1216;color:#e6edf3;font-family:sans-serif;padding:22px;max-width:720px;margin:0 auto'>"
@@ -141,7 +156,15 @@ public class ConfigServer {
              + "<p style='margin:18px 0 6px'><label><input type='checkbox' name='fs' value='1' "
              + (Config.fullscreenSd(ctx) ? "checked" : "") + " style='width:18px;height:18px;vertical-align:-3px'> "
              + "标清拉伸铺满（4:3 台放大裁切）</label></p>"
+             + "<p style='color:#8a96a3;margin:20px 0 6px'>节目顺序</p>"
+             + "<p style='color:#5a6470;font-size:13px;margin:0 0 8px'>一行一个频道名，顺序就是列表顺序；删掉某行不会隐藏该频道，它会排到后面</p>"
+             + "<textarea name='order' rows='16' style='width:100%;padding:10px;font-size:14px;line-height:1.6;box-sizing:border-box;background:#171c22;color:#e6edf3;border:1px solid #2a323b;border-radius:6px;font-family:monospace'>"
+             + esc(orderShow) + "</textarea>"
+             + "<p style='color:#5a6470;font-size:13px;margin:6px 0 0'>共 " + chs.size() + " 个频道</p>"
              + "<p style='margin-top:22px'><button style='" + btn + ";background:#02cab0;color:#04211d;font-weight:bold'>保存</button></p>"
+             + "</form>"
+             + "<form method='post' action='/order-reset' style='margin-top:10px'>"
+             + "<button style='" + btn + ";background:#2a323b;color:#c7d0d9'>恢复默认顺序</button>"
              + "</form>"
              + "<form method='post' action='/reset' style='margin-top:10px'"
              + " onsubmit=\"return confirm('恢复默认源？')\">"

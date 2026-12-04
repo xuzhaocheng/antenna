@@ -26,6 +26,15 @@ public final class Config {
         return (v == null || v.trim().length() == 0) ? DEF_EPG : v.trim();
     }
 
+    /** 自定义频道顺序:一行一个频道名,没列到的排在最后。空 = 跟随播放列表。 */
+    public static String order(Context c) {
+        return prefs(c).getString("order", "");
+    }
+
+    public static void setOrder(Context c, String v) {
+        prefs(c).edit().putString("order", v == null ? "" : v).apply();
+    }
+
     /** 标清台 4:3 是否拉伸铺满(海思私有显示模式)。 */
     public static boolean fullscreenSd(Context c) {
         return prefs(c).getBoolean("fullscreen_sd", true);
@@ -44,7 +53,7 @@ public final class Config {
     }
 
     public static void reset(Context c) {
-        prefs(c).edit().remove("playlist").remove("epg").apply();
+        prefs(c).edit().remove("playlist").remove("epg").remove("order").apply();
     }
 
     private Config() { }
