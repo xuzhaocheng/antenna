@@ -112,6 +112,17 @@ public class ConfigServer {
                         + "<p><a style='color:#02cab0' href='/'>返回</a></p></body></html>");
                 return;
             }
+            if ("POST".equals(method) && path.startsWith("/order-auto")) {
+                String ord = autoOrder();
+                Config.setOrder(ctx, ord);
+                Log.i(TAG, "cfg auto order, " + ord.split("\n").length + " names");
+                respond(s, "<html><body style='background:#0e1216;color:#e6edf3;font-family:sans-serif;padding:24px'>"
+                        + "<h2>已重新排序</h2>"
+                        + "<p style='color:#8a96a3'>顺序：中央高清 → 地方高清 → 其他高清 → 中央标清 → 地方标清 → 其他标清</p>"
+                        + "<p style='color:#8a96a3'>回到电视重新打开应用即可生效</p>"
+                        + "<p><a style='color:#02cab0' href='/'>返回</a></p></body></html>");
+                return;
+            }
             if ("POST".equals(method) && path.startsWith("/order-reset")) {
                 Config.setOrder(ctx, "");
                 Log.i(TAG, "cfg order reset");
@@ -195,6 +206,9 @@ public class ConfigServer {
          .append("<textarea name='order' id='orderText' style='width:100%;height:120px;margin-top:10px;padding:10px;font-size:13px;box-sizing:border-box;background:#171c22;color:#e6edf3;border:1px solid #2a323b;border-radius:6px;font-family:monospace'></textarea>")
          .append("<p style='margin-top:18px'><button style='").append(btn).append(";background:#02cab0;color:#04211d;font-weight:bold'>保存</button></p>")
          .append("</form>")
+         .append("<form method='post' action='/order-auto' style='margin-top:10px'>")
+         .append("<button style='").append(btn).append(";background:#02cab0;color:#04211d'>央视/地方优先排序</button>")
+         .append("</form>")
          .append("<form method='post' action='/order-reset' style='margin-top:10px'>")
          .append("<button style='").append(btn).append(";background:#2a323b;color:#c7d0d9'>恢复默认顺序</button></form>")
          .append("<form method='post' action='/reset' style='margin-top:10px' onsubmit=\"return confirm('恢复默认源？')\">")
@@ -247,6 +261,73 @@ public class ConfigServer {
 
     private static String dec(String v) {
         try { return URLDecoder.decode(v, "UTF-8"); } catch (Exception e) { return v; }
+    }
+
+    private static final String[] CTA_NUM = {"一","二","三","四","五","六","七","八","九","十",
+            "十一","十二","十三","十四","十五","十六","十七","十八","十九","二十"};
+    private static final String[] CTA_TAIL = {"新闻","纪录","科教","戏曲","音乐","少儿","奥运","综合"};
+    private static final String[] LOCAL_KEYS = {"卫视","浙江","杭州","宁波","温州","金华","绍兴","嘉兴",
+            "湖州","台州","丽水","衢州","舟山","西湖","钱江","东方","江苏","湖南","安徽","北京","重庆",
+            "贵州","四川","广东","吉林","天津","云南","河北","黑龙江","海南","山东","东南","湖北","辽宁",
+            "江西","青海","西藏","陕西","兵团","山西","宁夏","河南","广西","新疆","深圳","内蒙古","甘肃","之江"};
+
+    /** 0 中央高清 / 1 地方高清 / 2 其他高清 / 3 中央标清 / 4 地方标清 / 5 其他标清 */
+    private static int rankOf(String name) {
+        boolean hd = name.contains("高清") || name.contains("4K") || name.contains("4k");
+        boolean central = name.startsWith("中央") || name.startsWith("CCTV")
+                || name.startsWith("CGTN") || name.startsWith("中国教育");
+        boolean local = false;
+        if (!central) {
+            for (String k : LOCAL_KEYS) {
+                if (name.contains(k)) { local = true; break; }
+            }
+        }
+        int base = hd ? 0 : 3;
+        if (central) return base;
+        return local ? base + 1 : base + 2;
+    }
+
+    private static int cctvNo(String name) {
+        String s = name.replace("高清", "").replace("4K", "").replace("4k", "");
+        if (s.startsWith("中央")) s = s.substring(2);
+        else if (s.startsWith("CCTV")) s = s.substring(4);
+        else if (s.startsWith("CGTN")) s = s.substring(4);
+        int i = s.indexOf('套');
+        if (i > 0) s = s.substring(0, i);
+        if (s.equals("5+") || s.equals("5＋")) return 5;
+        for (int n = 20; n >= 1; n--) {
+            if (s.equals(CTA_NUM[n - 1])) return n;
+        }
+        return 99;
+    }
+
+    private static int cctvTail(String name) {
+        for (int i = 0; i < CTA_TAIL.length; i++) {
+            if (name.contains(CTA_TAIL[i])) return 100 + i;
+        }
+        return 200;
+    }
+
+    /** 生成"中央高清 → 地方高清 → 其他高清 → 中央标清 → 地方标清 → 其他标清"的顺序。 */
+    private String autoOrder() {
+        java.util.List<Channel> list = new java.util.ArrayList<Channel>(ChannelRepo.get().all());
+        final java.text.Collator col = java.text.Collator.getInstance(java.util.Locale.CHINA);
+        java.util.Collections.sort(list, new java.util.Comparator<Channel>() {
+            public int compare(Channel a, Channel b) {
+                int ra = rankOf(a.name), rb = rankOf(b.name);
+                if (ra != rb) return ra - rb;
+                if (ra == 0 || ra == 3) {           // 中央台:先按"几套",再按新闻/纪录/科教…
+                    int na = cctvNo(a.name), nb = cctvNo(b.name);
+                    if (na != nb) return na - nb;
+                    int ta = cctvTail(a.name), tb = cctvTail(b.name);
+                    if (ta != tb) return ta - tb;
+                }
+                return col.compare(a.name, b.name);
+            }
+        });
+        StringBuilder sb = new StringBuilder();
+        for (Channel ch : list) sb.append(ch.name).append('\n');
+        return sb.toString();
     }
 
     /** JSON/JS 字符串里用:转义引号、反斜杠和尖括号。 */
