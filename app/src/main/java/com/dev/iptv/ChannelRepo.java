@@ -38,8 +38,16 @@ public class ChannelRepo {
 
     public int indexOf(Channel c) { return channels.indexOf(c); }
 
+    /** 按当前偏好重新排列(用户改了顺序后调用,不必重启进程)。 */
+    public void applyOrder(Context ctx) {
+        ordered.clear();
+        ordered.addAll(channels);
+        applyCustomOrder(Config.order(ctx));
+    }
+
     public void load(final Context ctx, final Runnable onDone) {
-        if (!channels.isEmpty()) { main.post(onDone); return; }
+        // 频道已缓存也要按当前偏好重排一次:用户可能在网页里改过顺序
+        if (!channels.isEmpty()) { applyOrder(ctx); main.post(onDone); return; }
         if (loading) return;
         loading = true;
         final File cache = new File(ctx.getFilesDir(), "playlist.m3u");

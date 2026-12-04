@@ -73,6 +73,8 @@ public class FullscreenActivity extends Activity implements SurfaceHolder.Callba
     private TextView loadingName, loadingTip;
     /** 换台耗时打点:按键时刻。 */
     private long tKeyAt;
+    /** 上次应用过的自定义顺序,用于判断是否需要在回到前台时重排。 */
+    private String lastOrder;
     private long firstFrameAt;
     private int lastBitrateKbps;
     private int videoH;
@@ -131,6 +133,7 @@ public class FullscreenActivity extends Activity implements SurfaceHolder.Callba
         delayOverride = getIntent().getIntExtra("delay", -1);
         fileOverride = getIntent().getStringExtra("file");
         noAdapt = getIntent().getIntExtra("noadapt", 0) == 1;
+        lastOrder = Config.order(this);
         PlayerCtl.FULLSCREEN_SD = Config.fullscreenSd(this);
         PlayerCtl.REVIVE = getIntent().getIntExtra("revive", 1);
         PlayerCtl.REVIVE_DELAY = getIntent().getIntExtra("revivedelay", 0);
@@ -1286,6 +1289,20 @@ public class FullscreenActivity extends Activity implements SurfaceHolder.Callba
     @Override
     protected void onResume() {
         super.onResume();
+        // 从局域网页面改了顺序回来:重排列表,并把当前台的下标跟着挪过去
+        String ord = Config.order(this);
+        if (lastOrder == null) lastOrder = ord;
+        if (!ord.equals(lastOrder)) {
+            lastOrder = ord;
+            Channel cur = at(index);
+            String curUrl = cur == null ? null : cur.url;
+            repo.applyOrder(this);
+            java.util.List<Channel> list = repo.ordered();
+            for (int i = 0; i < list.size(); i++) {
+                if (curUrl != null && list.get(i).url.equals(curUrl)) { index = i; break; }
+            }
+            Log.i(TAG, "order reloaded, index=" + index);
+        }
         // 从设置页回来:同步"标清拉伸"开关,playLive() 会带着新值重建
         boolean fs = Config.fullscreenSd(this);
         if (fs != PlayerCtl.FULLSCREEN_SD) {
