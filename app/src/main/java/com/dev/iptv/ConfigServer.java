@@ -153,8 +153,8 @@ public class ConfigServer {
         String btn = "padding:12px 28px;font-size:17px;border:0;border-radius:6px";
         String fld = "width:100%;padding:12px;font-size:15px;box-sizing:border-box;background:#171c22;"
                 + "color:#e6edf3;border:1px solid #2a323b;border-radius:6px";
-        String mini = "background:#232a33;color:#c7d0d9;border:0;border-radius:5px;"
-                + "font-size:14px;padding:6px 10px;margin-left:4px";
+        String mini = "background:#232a33;color:#c7d0d9;border:0;border-radius:6px;"
+                + "font-size:15px;line-height:1;padding:10px 11px;margin-left:5px";
 
         java.util.List<Channel> orig = ChannelRepo.get().all();
         java.util.List<Channel> cur = ChannelRepo.get().ordered();
@@ -201,7 +201,7 @@ public class ConfigServer {
          .append("</select>")
          .append("<input id='q' placeholder='搜索频道' oninput='render()' style='flex:1;min-width:140px;padding:10px;font-size:15px;box-sizing:border-box;background:#171c22;color:#e6edf3;border:1px solid #2a323b;border-radius:6px'>")
          .append("</div>")
-         .append("<div id='list' style='margin-top:10px;max-height:52vh;overflow:auto;border:1px solid #2a323b;border-radius:8px;background:#12181f'></div>")
+         .append("<div id='list' style='margin-top:10px;max-height:58vh;overflow:auto;border:1px solid #2a323b;border-radius:8px;background:#12181f'></div>")
          .append("<p style='color:#5a6470;font-size:13px;margin:8px 0 0'>共 ").append(cur.size()).append(" 个频道</p>")
          .append("<textarea name='order' id='orderText' style='width:100%;height:120px;margin-top:10px;padding:10px;font-size:13px;box-sizing:border-box;background:#171c22;color:#e6edf3;border:1px solid #2a323b;border-radius:6px;font-family:monospace'></textarea>")
          .append("<p style='margin-top:18px'><button style='").append(btn).append(";background:#02cab0;color:#04211d;font-weight:bold'>保存</button></p>")
@@ -230,15 +230,38 @@ public class ConfigServer {
          .append("function render(){var q=qEl.value.trim(),h='';")
          .append("for(var i=0;i<order.length;i++){var n=order[i];")
          .append("if(q&&n.indexOf(q)<0)continue;")
-         .append("h+=\"<div style='display:flex;align-items:center;padding:8px 10px;border-bottom:1px solid #1b2129'>\";")
-         .append("h+=\"<span style='flex:1;font-size:15px'>\"+esc(n)+\"<span style='color:#5a6470;font-size:12px;margin-left:8px'>\"+esc(GRP[n]||'')+\"</span></span>\";")
+         .append("h+=\"<div class='row' data-n='\"+esc(n)+\"' style='display:flex;align-items:center;min-height:44px;padding:8px 10px;border-bottom:1px solid #1b2129;background:#12181f'>\";")
+         .append("h+=\"<span class='h' style='touch-action:none;cursor:grab;color:#5a6470;padding:2px 10px 2px 0;font-size:16px'>⠿</span>\";")
+         .append("h+=\"<span style='flex:1;font-size:16px'>\"+esc(n)+\"<span style='color:#5a6470;font-size:12px;margin-left:8px'>\"+esc(GRP[n]||'')+\"</span></span>\";")
+         .append("h+=\"<button type=button onclick='top1(\"+i+\")' style='").append(mini).append("'>⤒</button>\";")
          .append("h+=\"<button type=button onclick='mv(\"+i+\",-1)' style='").append(mini).append("'>↑</button>\";")
          .append("h+=\"<button type=button onclick='mv(\"+i+\",1)' style='").append(mini).append("'>↓</button>\";")
-         .append("h+=\"<button type=button onclick='top1(\"+i+\")' style='").append(mini).append("'>★</button>\";")
+         .append("h+=\"<button type=button onclick='bot1(\"+i+\")' style='").append(mini).append("'>⤓</button>\";")
          .append("h+=\"</div>\";}")
          .append("listEl.innerHTML=h||\"<div style='padding:14px;color:#5a6470'>没有匹配的频道</div>\";}")
          .append("function mv(i,d){var j=i+d;if(j<0||j>=order.length)return;var t=order[i];order[i]=order[j];order[j]=t;render();}")
          .append("function top1(i){if(i<=0)return;var n=order.splice(i,1)[0];order.unshift(n);render();}")
+         .append("function bot1(i){if(i>=order.length-1)return;var n=order.splice(i,1)[0];order.push(n);render();}")
+         .append("var dragEl=null;")
+         .append("function pxy(e){return e.touches&&e.touches[0]?e.touches[0]:e;}")
+         .append("function rowOf(el){while(el&&el!==listEl){if(el.className&&(' '+el.className+' ').indexOf(' row ')>-1)return el;el=el.parentNode;}return null;}")
+         .append("function dstart(e){var h=e.target;if(!h.className||(' '+h.className+' ').indexOf(' h ')<0)return;")
+         .append("if(qEl.value.trim()){alert('搜索状态下不能拖动,先清空搜索框');return;}")
+         .append("dragEl=rowOf(h);if(!dragEl)return;dragEl.style.opacity=.45;dragEl.style.background='#1c2a33';")
+         .append("e.preventDefault();document.addEventListener('touchmove',dmove,{passive:false});")
+         .append("document.addEventListener('mousemove',dmove);document.addEventListener('touchend',dend);document.addEventListener('mouseup',dend);}")
+         .append("function dmove(e){if(!dragEl)return;var p=pxy(e);e.preventDefault();")
+         .append("var el=document.elementFromPoint(p.clientX,p.clientY);var over=rowOf(el);")
+         .append("if(!over||over===dragEl)return;var r=over.getBoundingClientRect();")
+         .append("var after=(p.clientY-r.top)>r.height/2;over.parentNode.insertBefore(dragEl,after?over.nextSibling:over);}")
+         .append("function dend(){if(!dragEl)return;dragEl.style.opacity=1;dragEl.style.background='#12181f';dragEl=null;")
+         .append("document.removeEventListener('touchmove',dmove);document.removeEventListener('mousemove',dmove);")
+         .append("document.removeEventListener('touchend',dend);document.removeEventListener('mouseup',dend);")
+         .append("var rows=listEl.getElementsByClassName('row'),no=[];")
+         .append("for(var i=0;i<rows.length;i++)no.push(rows[i].getAttribute('data-n'));")
+         .append("if(no.length===order.length)order=no;render();}")
+         .append("listEl.addEventListener('touchstart',dstart,{passive:false});")
+         .append("listEl.addEventListener('mousedown',dstart);")
          .append("function preset(k){if(k==='playlist')order=ORIG.slice();")
          .append("else if(k==='name')order=order.slice().sort(cmpName);")
          .append("else if(k==='group')order=order.slice().sort(cmpGroup);")
