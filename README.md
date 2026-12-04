@@ -20,12 +20,20 @@
 ```bash
 export JAVA_HOME=<jdk17>
 export PATH=$JAVA_HOME/bin:$PATH
-echo "sdk.dir=<android-sdk>" > local.properties
+cat > local.properties <<'EOF'
+sdk.dir=<android-sdk>
+defaultPlaylist=http://<gateway>:5140/playlist.m3u
+defaultEpg=http://<gateway>:5141/epg.xml
+EOF
 gradle assembleRelease
 ```
 
+默认播放源不写进代码，构建时从 `local.properties` 注入 `BuildConfig`；
+不填也能用，首次启动后在局域网设置页里配置。
+
 - Gradle 7.6.2 / AGP 7.4.2 / compileSdk 33 / minSdk 19
-- 签名用 debug key（自用侧载，不上架）
+- 签名沿用 debug key：与历史版本同签名，可以直接覆盖安装、保留配置
+- 若要换成自己的 release keystore，必须卸载重装（签名不同不能覆盖），应用内配置需要重新设置
 
 ## 已知限制
 
