@@ -763,9 +763,8 @@ public class FullscreenActivity extends Activity implements SurfaceHolder.Callba
             tvNextTime.setText(hasNext ? Time.hhmm(nxt.start) : "");
             tvNextTitle.setText(hasNext ? nxt.title : "");
         }
-        if (epgPanel.getVisibility() == View.VISIBLE && dayIndex < dayStarts.size()) {
-            buildEpgRows(dayStarts.get(dayIndex));
-        }
+        // 注意:这里不能重建节目单列表。refreshTexts 在回看时每秒都会跑,
+        // 一旦重建就会 setSelection 把用户刚移到的位置拉回"当前节目",表现为选着选着又跳回去。
     }
 
     private void tick() {
