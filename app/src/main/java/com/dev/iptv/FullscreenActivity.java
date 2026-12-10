@@ -41,7 +41,7 @@ public class FullscreenActivity extends Activity implements SurfaceHolder.Callba
 
     private SurfaceView surface;
     private LinearLayout osd;
-    private TextView tvName, tvProg, tvBadge, tvCatch, tvJump, tvHint;
+    private TextView tvName, tvNum, tvProg, tvBadge, tvCatch, tvJump, tvHint;
     /** 当前节目的时间行(辅助层级)。 */
     private TextView tvMeta;
     /** "接下来"整行:标签 + 时间 + 标题,整行可隐藏。 */
@@ -177,11 +177,27 @@ public class FullscreenActivity extends Activity implements SurfaceHolder.Callba
         tvBadge.setTextSize(14);
         osd.addView(tvBadge);
 
+        // 台号 + 台名:台号放在定宽列里右对齐,这样换台时台名左边缘不会左右跳
+        LinearLayout nameRow = new LinearLayout(this);
+        nameRow.setOrientation(LinearLayout.HORIZONTAL);
+        osd.addView(nameRow);
+
+        tvNum = new TextView(this);
+        tvNum.setTextColor(0xFF02CAB0);
+        tvNum.setTextSize(30);
+        tvNum.setTypeface(null, android.graphics.Typeface.BOLD);
+        // 台号紧贴台名,整行从卡片左边距开始,和"连接中/节目单"同一竖线
+        tvNum.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        nameRow.addView(tvNum, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
         tvName = new TextView(this);
         tvName.setTextColor(Color.WHITE);
         tvName.setTextSize(30);
         tvName.setTypeface(null, android.graphics.Typeface.BOLD);
-        osd.addView(tvName);
+        tvName.setPadding(dp(16), 0, 0, 0);
+        nameRow.addView(tvName, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         // 三块内容都占固定高度:没有节目单时留空而不是塌掉,避免切台时面板高度跳变
         tvProg = new TextView(this);
@@ -742,17 +758,11 @@ public class FullscreenActivity extends Activity implements SurfaceHolder.Callba
         Channel c = at(index);
         if (c == null) return;
         long now = System.currentTimeMillis() / 1000L;
-        // 台名前的序号:小一号、主色,方便对上遥控器上按的数字
+        // 台号:和台名同字号同字重,只靠颜色区分,远看也读得清
         int num = repo.ordered().indexOf(c) + 1;
         if (num <= 0) num = index + 1;
-        String numStr = String.valueOf(num);
-        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
-        sb.append(numStr).append("  ").append(c.name);
-        sb.setSpan(new android.text.style.ForegroundColorSpan(0xFF02CAB0), 0, numStr.length(),
-                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        sb.setSpan(new android.text.style.RelativeSizeSpan(0.72f), 0, numStr.length(),
-                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        tvName.setText(sb);
+        tvNum.setText(String.valueOf(num));
+        tvName.setText(c.name);
         if ("catchup".equals(mode) && catchProg != null) {
             long total = catchProg.stop - catchProg.start;
             long pos = Math.min(total, Math.max(0, now - catchOpenedAt + catchOffset));
@@ -904,11 +914,9 @@ public class FullscreenActivity extends Activity implements SurfaceHolder.Callba
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 num = new TextView(FullscreenActivity.this);
                 tv = new TextView(FullscreenActivity.this);
-                // 序号列定宽,两位/三位数都能对齐台名
-                row.addView(num, new android.widget.LinearLayout.LayoutParams(
-                        dp(56), ViewGroup.LayoutParams.WRAP_CONTENT));
-                row.addView(tv, new android.widget.LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                // 两个子视图同高、垂直居中,基线才不会一高一低
+                row.addView(num, new android.widget.LinearLayout.LayoutParams(dp(74), dp(52)));
+                row.addView(tv, new android.widget.LinearLayout.LayoutParams(0, dp(52), 1f));
             }
 
             Channel c = (Channel) o;
@@ -916,17 +924,19 @@ public class FullscreenActivity extends Activity implements SurfaceHolder.Callba
             boolean cur = pos == chSelected;
 
             num.setText(String.valueOf(pos + 1));
-            num.setTextSize(21);
+            num.setTextSize(25);
+            num.setTypeface(null, android.graphics.Typeface.BOLD);
             num.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.END);
-            num.setPadding(0, dp(14), dp(14), dp(14));
-            num.setTextColor(cur ? 0xFF02CAB0 : 0xFF6E7A87);
+            num.setPadding(0, 0, dp(18), 0);
+            num.setTextColor(cur ? 0xFF02CAB0 : 0xFF9AA6B2);
 
             tv.setText(c.name);
             tv.setTextSize(22);
             tv.setSingleLine(true);
             tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            tv.setGravity(android.view.Gravity.CENTER_VERTICAL);
             tv.setTextColor(cur ? 0xFF02CAB0 : 0xFFDCE3EA);
-            tv.setPadding(0, dp(14), dp(16), dp(14));
+            tv.setPadding(0, 0, dp(16), 0);
 
             row.setBackgroundColor(0x00000000);
             row.setFocusable(false);
