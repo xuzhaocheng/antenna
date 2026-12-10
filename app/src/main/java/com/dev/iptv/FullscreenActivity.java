@@ -742,7 +742,17 @@ public class FullscreenActivity extends Activity implements SurfaceHolder.Callba
         Channel c = at(index);
         if (c == null) return;
         long now = System.currentTimeMillis() / 1000L;
-        tvName.setText(c.name);
+        // 台名前的序号:小一号、主色,方便对上遥控器上按的数字
+        int num = repo.ordered().indexOf(c) + 1;
+        if (num <= 0) num = index + 1;
+        String numStr = String.valueOf(num);
+        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
+        sb.append(numStr).append("  ").append(c.name);
+        sb.setSpan(new android.text.style.ForegroundColorSpan(0xFF02CAB0), 0, numStr.length(),
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.setSpan(new android.text.style.RelativeSizeSpan(0.72f), 0, numStr.length(),
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        tvName.setText(sb);
         if ("catchup".equals(mode) && catchProg != null) {
             long total = catchProg.stop - catchProg.start;
             long pos = Math.min(total, Math.max(0, now - catchOpenedAt + catchOffset));
@@ -859,13 +869,18 @@ public class FullscreenActivity extends Activity implements SurfaceHolder.Callba
         public long getItemId(int i) { return i; }
         public boolean isEnabled(int i) { return chRows.get(i) instanceof Channel; }
 
+        /** 两种行:分组标题(0) / 频道(1)。分开回收,免得把标题行当频道行复用。 */
+        public int getViewTypeCount() { return 2; }
+
+        public int getItemViewType(int i) { return chRows.get(i) instanceof Channel ? 1 : 0; }
+
         public View getView(int i, View convert, ViewGroup parent) {
-            TextView tv = (convert instanceof TextView) ? (TextView) convert : new TextView(FullscreenActivity.this);
-            tv.setLayoutParams(new ListView.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             Object o = chRows.get(i);
-            boolean cur = o instanceof Channel && repo.ordered().indexOf((Channel) o) == chSelected;
-            if (o instanceof String) {
+            if (!(o instanceof Channel)) {
+                TextView tv = (convert instanceof TextView) ? (TextView) convert
+                        : new TextView(FullscreenActivity.this);
+                tv.setLayoutParams(new ListView.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 tv.setText((String) o);
                 tv.setTextSize(16);
                 tv.setTextColor(0xFF7C8590);
@@ -873,16 +888,50 @@ public class FullscreenActivity extends Activity implements SurfaceHolder.Callba
                 tv.setBackgroundColor(0x00000000);
                 tv.setFocusable(false);
                 tv.setEnabled(false);
-            } else {
-                tv.setText(((Channel) o).name);
-                tv.setTextSize(22);
-                tv.setTextColor(cur ? 0xFF02CAB0 : 0xFFDCE3EA);
-                tv.setBackgroundColor(0x00000000);
-                tv.setPadding(dp(16), dp(14), dp(16), dp(14));
-                tv.setFocusable(false);
-                tv.setEnabled(true);
+                return tv;
             }
-            return tv;
+
+            android.widget.LinearLayout row;
+            TextView num, tv;
+            if (convert instanceof android.widget.LinearLayout) {
+                row = (android.widget.LinearLayout) convert;
+                num = (TextView) row.getChildAt(0);
+                tv = (TextView) row.getChildAt(1);
+            } else {
+                row = new android.widget.LinearLayout(FullscreenActivity.this);
+                row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+                row.setLayoutParams(new ListView.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                num = new TextView(FullscreenActivity.this);
+                tv = new TextView(FullscreenActivity.this);
+                // 序号列定宽,两位/三位数都能对齐台名
+                row.addView(num, new android.widget.LinearLayout.LayoutParams(
+                        dp(56), ViewGroup.LayoutParams.WRAP_CONTENT));
+                row.addView(tv, new android.widget.LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            }
+
+            Channel c = (Channel) o;
+            int pos = repo.ordered().indexOf(c);
+            boolean cur = pos == chSelected;
+
+            num.setText(String.valueOf(pos + 1));
+            num.setTextSize(21);
+            num.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.END);
+            num.setPadding(0, dp(14), dp(14), dp(14));
+            num.setTextColor(cur ? 0xFF02CAB0 : 0xFF6E7A87);
+
+            tv.setText(c.name);
+            tv.setTextSize(22);
+            tv.setSingleLine(true);
+            tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            tv.setTextColor(cur ? 0xFF02CAB0 : 0xFFDCE3EA);
+            tv.setPadding(0, dp(14), dp(16), dp(14));
+
+            row.setBackgroundColor(0x00000000);
+            row.setFocusable(false);
+            row.setEnabled(true);
+            return row;
         }
     }
 
@@ -1316,6 +1365,7 @@ public class FullscreenActivity extends Activity implements SurfaceHolder.Callba
                 if (curUrl != null && list.get(i).url.equals(curUrl)) { index = i; break; }
             }
             Log.i(TAG, "order reloaded, index=" + index);
+            if (chPanel.getVisibility() == View.VISIBLE) buildChRows();
         }
         // 从设置页回来:同步"标清拉伸"开关,playLive() 会带着新值重建
         boolean fs = Config.fullscreenSd(this);
