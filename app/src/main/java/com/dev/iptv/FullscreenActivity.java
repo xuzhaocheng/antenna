@@ -169,7 +169,7 @@ public class FullscreenActivity extends Activity implements SurfaceHolder.Callba
         FrameLayout.LayoutParams olp = new FrameLayout.LayoutParams(dp(720),
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
         olp.bottomMargin = dp(40);
-        osd.setVisibility(View.GONE);   // 数据填好前不显示,避免空面板上只剩一个"接下来"
+        setOsdVisible(false);   // 数据填好前不显示,避免空面板上只剩一个"接下来"
         root.addView(osd, olp);
 
         tvBadge = new TextView(this);
@@ -177,27 +177,29 @@ public class FullscreenActivity extends Activity implements SurfaceHolder.Callba
         tvBadge.setTextSize(14);
         osd.addView(tvBadge);
 
-        // 台号 + 台名:台号放在定宽列里右对齐,这样换台时台名左边缘不会左右跳
-        LinearLayout nameRow = new LinearLayout(this);
-        nameRow.setOrientation(LinearLayout.HORIZONTAL);
-        osd.addView(nameRow);
-
-        tvNum = new TextView(this);
-        tvNum.setTextColor(0xFF02CAB0);
-        tvNum.setTextSize(30);
-        tvNum.setTypeface(null, android.graphics.Typeface.BOLD);
-        // 台号紧贴台名,整行从卡片左边距开始,和"连接中/节目单"同一竖线
-        tvNum.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        nameRow.addView(tvNum, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
         tvName = new TextView(this);
         tvName.setTextColor(Color.WHITE);
         tvName.setTextSize(30);
         tvName.setTypeface(null, android.graphics.Typeface.BOLD);
-        tvName.setPadding(dp(16), 0, 0, 0);
-        nameRow.addView(tvName, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        osd.addView(tvName);
+
+        // 台号单独浮在整屏右上角,和信息卡一样随 OSD 显隐
+        tvNum = new TextView(this);
+        tvNum.setTextColor(0xFF02CAB0);
+        tvNum.setTextSize(44);
+        tvNum.setTypeface(null, android.graphics.Typeface.BOLD);
+        tvNum.setPadding(dp(22), dp(10), dp(22), dp(10));
+        android.graphics.drawable.GradientDrawable numBg = new android.graphics.drawable.GradientDrawable();
+        numBg.setColor(0xB3000000);
+        numBg.setCornerRadius(dp(12));
+        tvNum.setBackground(numBg);
+        tvNum.setVisibility(View.GONE);
+        FrameLayout.LayoutParams numLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | Gravity.END);
+        numLp.topMargin = dp(34);
+        numLp.rightMargin = dp(46);
+        root.addView(tvNum, numLp);
 
         // 三块内容都占固定高度:没有节目单时留空而不是塌掉,避免切台时面板高度跳变
         tvProg = new TextView(this);
@@ -819,7 +821,7 @@ public class FullscreenActivity extends Activity implements SurfaceHolder.Callba
         buildChRows();
         chPanel.setVisibility(View.VISIBLE);
         chList.requestFocus();
-        osd.setVisibility(View.GONE);
+        setOsdVisible(false);
     }
 
     private void closeChannelPanel() {
@@ -1018,7 +1020,7 @@ public class FullscreenActivity extends Activity implements SurfaceHolder.Callba
         dayList.setSelection(dayIndex);
         buildEpgRows(dayStarts.get(dayIndex));
         epgPanel.setVisibility(View.VISIBLE);
-        osd.setVisibility(View.GONE);   // 面板是半透明的,不藏起来会透出信息卡
+        setOsdVisible(false);   // 面板是半透明的,不藏起来会透出信息卡
         dayList.requestFocus();
     }
 
@@ -1336,15 +1338,21 @@ public class FullscreenActivity extends Activity implements SurfaceHolder.Callba
         }
     };
 
+    /** 信息卡和右上角台号一起显隐。 */
+    private void setOsdVisible(boolean show) {
+        osd.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (tvNum != null) tvNum.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
     private void showOsd() {
-        osd.setVisibility(View.VISIBLE);
+        setOsdVisible(true);
         ui.removeCallbacks(hideOsd);
         ui.postDelayed(hideOsd, OSD_HIDE_MS);
     }
 
     private final Runnable hideOsd = new Runnable() {
         public void run() {
-            if (epgPanel.getVisibility() != View.VISIBLE) osd.setVisibility(View.GONE);
+            if (epgPanel.getVisibility() != View.VISIBLE) setOsdVisible(false);
         }
     };
 
