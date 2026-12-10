@@ -186,17 +186,17 @@ public class FullscreenActivity extends Activity implements SurfaceHolder.Callba
         // 台号单独浮在整屏右上角,和信息卡一样随 OSD 显隐
         tvNum = new TextView(this);
         tvNum.setTextColor(0xFF02CAB0);
-        tvNum.setTextSize(52);
+        tvNum.setTextSize(72);
         tvNum.setTypeface(null, android.graphics.Typeface.BOLD);
         // 无底板:用投影保证在亮画面上仍然看得清
-        tvNum.setShadowLayer(dp(5), 0, dp(2), 0xCC000000);
+        tvNum.setShadowLayer(dp(7), 0, dp(3), 0xCC000000);
         tvNum.setPadding(0, 0, 0, 0);
         tvNum.setVisibility(View.GONE);
         FrameLayout.LayoutParams numLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.END);
-        numLp.topMargin = dp(30);
-        numLp.rightMargin = dp(52);
+        numLp.topMargin = dp(24);
+        numLp.rightMargin = dp(48);
         root.addView(tvNum, numLp);
 
         // 三块内容都占固定高度:没有节目单时留空而不是塌掉,避免切台时面板高度跳变
